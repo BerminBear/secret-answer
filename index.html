@@ -1,0 +1,270 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Secret Answer</title>
+<meta name="claude:search" content="A party trivia game where players avoid saying the phone's secret answer. Questions go from very broad to very specific; swipe up to reveal. White minimal mobile design.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit;margin:0}html,body{height:100%}
+body{background:#fff;color:#000;font:500 14px Inter,system-ui,sans-serif}
+main{height:100%;max-width:460px;margin:auto;padding:24px;display:flex;flex-direction:column;text-align:center}
+.bar{height:3px;background:#eee}#fill{height:100%;background:#000;transition:width .4s}
+header{display:flex;justify-content:space-between;align-items:center;margin-top:8px;color:#666}
+button{font:inherit;cursor:pointer;background:#fff;color:#000;border:0}
+.icon{width:44px;height:44px;font-size:24px}
+.mid{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:32px}
+h1{font-size:30px;line-height:1.22;text-wrap:balance}
+.box{position:relative;width:100%;height:110px;overflow:hidden;border-radius:16px}
+#answer,#cover{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:16px}
+#answer{font-size:23px;font-weight:700;background:#fafafa;padding:12px;visibility:hidden}
+#cover{width:100%;border:1px solid #bbb;color:#666;font-size:16px;touch-action:none;user-select:none}
+#next{background:#000;color:#fff;border-radius:16px;padding:17px;font-size:16px;font-weight:700}
+#menu{justify-content:center;gap:12px}#menu p{color:#666;margin-bottom:16px}#menu button{border:1px solid #bbb;border-radius:16px;padding:16px;font-weight:700;font-size:16px}[hidden]{display:none!important}
+#time{accent-color:#000;height:44px}#clock{font-size:22px;font-weight:700;min-height:28px;font-variant-numeric:tabular-nums}
+</style><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#ffffff">
+</head><body><main id="menu"><h1>Secret Answer</h1><label for="time">Timer: <b id="tv">Off</b></label><input id="time" type="range" min="9" max="30" value="9"><p>How many questions per round?</p><button data-n="10">10 questions</button><button data-n="20">20 questions</button><button data-n="30">30 questions</button><button data-n="50">50 questions</button></main><main id="game" hidden>
+<div class="bar"><div id="fill"></div></div>
+<header><span id="info"></span><button class="icon" id="restart" aria-label="Restart game">↺</button></header>
+<div class="mid"><div id="clock" role="timer"></div><h1 id="q"></h1>
+<div class="box"><div id="answer"></div><button id="cover">Secret Answer</button></div>
+<button class="icon" id="swap" aria-label="Change question"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14-4L4 9m0-5v5h5M4 13a8 8 0 0 0 14 4l2-2m0 5v-5h-5"/></svg></button></div>
+<button id="next">Next Question</button>
+</main>
+<script>
+const names=["Very Broad","Broad","Medium","Narrow","Very Specific"];
+const bank=[
+`a mammal|Platypus|Otter|Bat
+a country|Uruguay|Nepal|Ghana
+a fruit|Pomegranate|Fig|Mango
+a color|Cerulean|Maroon|Teal
+a sport played with a ball|Water polo|Rugby|Golf
+a musical instrument|Bassoon|Banjo|Harp
+a bird|Albatross|Puffin|Owl
+an animal that lives in water|Octopus|Seahorse|Walrus
+something you find in a kitchen|Whisk|Colander|Toaster
+a job|Plumber|Florist|Pilot
+a food|Lasagna|Sushi|Hummus
+a city|Kyoto|Porto|Nairobi
+a movie|Jaws|Alien|Up
+something made of wood|Canoe|Ladder|Violin
+a piece of clothing|Scarf|Kimono|Vest
+something with wheels|Skateboard|Tractor|Wheelbarrow
+a tree|Birch|Baobab|Willow
+a drink|Lemonade|Espresso|Kefir
+a toy|Yo-yo|Kite|Spinning top
+a body part|Elbow|Spleen|Eyelash
+a vehicle|Tram|Submarine|Gondola
+an insect|Ladybird|Mantis|Firefly
+a piece of furniture|Ottoman|Wardrobe|Stool
+a language|Swahili|Icelandic|Tagalog
+something cold|Glacier|Sorbet|Snowflake
+a famous person in history|Cleopatra|Gandhi|Mozart
+a game|Chess|Hopscotch|Tetris
+a tool|Chisel|Wrench|Spirit level
+a flower|Orchid|Tulip|Peony
+something round|Coin|Globe|Donut
+a fish|Pike|Tuna|Clownfish
+a hobby|Pottery|Archery|Knitting
+something in the sky|Comet|Cloud|Blimp
+a shape|Rhombus|Oval|Hexagon
+a school subject|Geography|Chemistry|Music
+a pet|Hamster|Parrot|Goldfish
+something yellow|Banana|Taxi|Sunflower
+something that flies|Kite|Bat|Helicopter
+a dessert|Tiramisu|Baklava|Pavlova
+something at the beach|Seashell|Parasol|Crab
+something in a bathroom|Loofah|Razor|Mirror
+a building|Lighthouse|Library|Windmill
+a sport without a ball|Fencing|Skiing|Judo
+something that makes noise|Kettle|Drum|Rooster
+something in a forest|Moss|Mushroom|Fox
+a breakfast food|Porridge|Croissant|Omelette
+something sharp|Cactus|Scissors|Needle
+a metal object|Anchor|Spoon|Key
+a fictional character|Sherlock Holmes|Shrek|Matilda
+a container|Barrel|Jar|Suitcase
+something green|Frog|Lime|Emerald
+something soft|Pillow|Moss|Velvet
+a sound an animal makes|Moo|Hiss|Chirp
+something in a school bag|Ruler|Eraser|Laptop
+a smell|Cinnamon|Smoke|Lavender`,
+`a European country|Slovenia|Malta|Latvia
+a vegetable|Artichoke|Leek|Okra
+a famous painter|Caravaggio|Monet|Kahlo
+an ocean or sea|Baltic Sea|Red Sea|Indian Ocean
+a programming language|Rust|Python|Kotlin
+a dog breed|Shiba Inu|Beagle|Whippet
+a city in Asia|Osaka|Hanoi|Seoul
+an African country|Senegal|Zambia|Morocco
+a bird that cannot fly|Emu|Kiwi|Penguin
+a cheese|Brie|Halloumi|Gouda
+a spice|Cardamom|Saffron|Clove
+a car brand|Volvo|Mazda|Fiat
+an Olympic sport|Fencing|Judo|Rowing
+a video game|Portal|Pac-Man|Minecraft
+a band|Queen|ABBA|Coldplay
+a Disney animated film|Mulan|Moana|Bambi
+a string instrument|Cello|Mandolin|Sitar
+a big cat|Jaguar|Lion|Tiger
+a board game|Cluedo|Risk|Catan
+a US city|Denver|Boston|Austin
+an island|Crete|Java|Iceland
+a river|Danube|Nile|Mekong
+a reptile|Gecko|Iguana|Cobra
+a kind of pasta|Penne|Fusilli|Orzo
+a desert|Gobi|Atacama|Kalahari
+a gemstone|Topaz|Opal|Ruby
+a superhero|Batman|Storm|Thor
+a dance|Tango|Waltz|Salsa
+a mountain|Kilimanjaro|Fuji|Matterhorn
+a dinosaur|Stegosaurus|Triceratops|Velociraptor
+a herb|Basil|Dill|Thyme
+a nut or seed|Pistachio|Cashew|Sesame
+a sea animal|Manatee|Squid|Starfish
+a winter sport|Curling|Biathlon|Luge
+a Caribbean country|Cuba|Jamaica|Barbados
+a Spanish city|Seville|Bilbao|Valencia
+a mythical creature|Phoenix|Kraken|Griffin
+a scientist|Marie Curie|Darwin|Newton
+a soup|Gazpacho|Ramen|Borscht
+a British author|Jane Austen|George Orwell|Roald Dahl
+a clothing brand|Zara|Levi's|Adidas
+a farm animal|Goat|Goose|Donkey
+a sea or lake in Europe|Lake Como|North Sea|Lake Vänern
+a type of bread|Ciabatta|Naan|Rye
+a fairy tale|Cinderella|Rapunzel|Pinocchio
+a famous building|Colosseum|Taj Mahal|Big Ben
+a social media app|Instagram|TikTok|Snapchat
+a bird of prey|Osprey|Falcon|Eagle
+a car part|Clutch|Radiator|Axle
+a weather phenomenon|Hail|Tornado|Fog`,
+`a European capital|Tallinn|Vienna|Lisbon
+a planet in our solar system|Neptune|Mars|Venus
+a Spielberg film|Jaws|Lincoln|Hook
+a metal element|Tungsten|Cobalt|Zinc
+a Shakespeare play|The Tempest|Macbeth|Othello
+a South American country|Ecuador|Bolivia|Guyana
+a Greek god or goddess|Hermes|Hera|Apollo
+a Pixar film|Coco|Cars|Brave
+a Nordic country|Iceland|Finland|Denmark
+a Roman emperor|Nero|Hadrian|Trajan
+a fallen empire|Ottoman|Aztec|Byzantine
+a country in Asia without a coastline|Nepal|Laos|Mongolia
+a marsupial|Koala|Wombat|Quokka
+a jazz musician|Miles Davis|Nina Simone|Duke Ellington
+a Nobel Prize category|Physics|Peace|Literature
+a member of the Simpson family|Bart|Lisa|Marge
+a woodwind instrument|Oboe|Flute|Clarinet
+a Swedish city|Uppsala|Malmö|Kiruna
+a US state on the Pacific coast|Oregon|Alaska|Hawaii
+a Studio Ghibli film|Ponyo|Spirited Away|My Neighbor Totoro
+an Egyptian god|Anubis|Horus|Isis
+a citrus fruit|Yuzu|Lime|Pomelo
+a martial art|Aikido|Karate|Capoeira
+a Mozart opera|The Magic Flute|Don Giovanni|Idomeneo
+an ABBA song|Waterloo|SOS|Fernando
+a Tolkien character|Gimli|Éowyn|Samwise
+a constellation|Orion|Cassiopeia|Lyra
+a Scandinavian dish|Meatballs|Gravlax|Smørrebrød
+a country in Central America|Panama|Belize|Honduras
+a moon of Jupiter|Europa|Io|Callisto
+a Hitchcock film|Psycho|Vertigo|Rebecca
+an ancient civilization|Sumerian|Maya|Minoan
+a Norse god|Odin|Freyja|Tyr
+a Japanese city|Nagoya|Sapporo|Nara
+a Christopher Nolan film|Inception|Dunkirk|Memento
+a Queen song|Innuendo|Somebody to Love|Under Pressure
+an Italian city|Bologna|Turin|Verona
+a Dickens novel|Oliver Twist|Bleak House|Hard Times
+a bone in the leg|Femur|Tibia|Fibula
+a Winter Olympics host city|Oslo|Sapporo|Lillehammer
+a Disney villain|Scar|Ursula|Jafar
+an inventor|Edison|Tesla|Ada Lovelace
+a Greek island|Rhodes|Corfu|Santorini
+a Pokémon|Pikachu|Snorlax|Eevee
+a French dish|Ratatouille|Cassoulet|Quiche`,
+`a US president|Abraham Lincoln|Jimmy Carter|James Madison
+an element with a one-letter symbol|Iodine|Carbon|Boron
+a Summer Olympics host country|Finland|Mexico|Belgium
+a noble gas|Krypton|Neon|Argon
+an Ancient Wonder|Colossus of Rhodes|Great Pyramid|Lighthouse of Alexandria
+a US state bordering Canada|Montana|Maine|Vermont
+a Beatles member|Ringo Starr|John Lennon|George Harrison
+a Harry Potter book|Goblet of Fire|Chamber of Secrets|Half-Blood Prince
+a Friends main character|Ross|Monica|Joey
+a Teenage Mutant Ninja Turtle|Donatello|Raphael|Leonardo
+a Hogwarts house|Ravenclaw|Hufflepuff|Slytherin
+a Great Lake|Erie|Huron|Superior
+a country bordering Germany|Poland|Luxembourg|Czechia
+a chess piece|Bishop|Rook|Knight
+a tennis Grand Slam|Wimbledon|US Open|French Open
+a Spice Girl|Mel B|Emma Bunton|Geri Halliwell
+a Swedish monarch|Gustav Vasa|Queen Christina|Karl XII
+a Mario character|Toad|Luigi|Yoshi
+a sign of the zodiac|Leo|Virgo|Pisces
+a Narnia book|Prince Caspian|The Silver Chair|The Last Battle
+a Star Wars original trilogy character|Han Solo|Leia|Yoda
+a US state starting with New|New York|New Jersey|New Mexico
+a Lord of the Rings Fellowship member|Legolas|Boromir|Gandalf
+a Stieg Larsson Millennium character|Lisbeth Salander|Mikael Blomkvist|Erika Berger
+a US president since 1990|Bill Clinton|Barack Obama|Joe Biden
+a James Bond actor|Sean Connery|Roger Moore|Daniel Craig
+an Astrid Lindgren character|Pippi|Emil|Ronja
+a moon of Saturn|Titan|Enceladus|Mimas
+a Tudor monarch|Henry VIII|Elizabeth I|Mary I
+a Winnie-the-Pooh character|Eeyore|Piglet|Tigger
+a Big Four tennis player|Federer|Nadal|Djokovic
+a Nintendo console|Wii|GameCube|Switch`,
+`a tiny bone in the ear|Stapes|Incus|Malleus
+a planet with retrograde rotation|Venus|Uranus
+a US president on Mount Rushmore|Thomas Jefferson|George Washington|Theodore Roosevelt
+a primary color of light|Red|Green|Blue
+one of the Three Musketeers|Athos|Porthos|Aramis
+a country bordering Sweden by land|Norway|Finland
+a Pac-Man ghost|Inky|Blinky|Clyde
+a Baltic state|Estonia|Latvia|Lithuania
+a gas giant|Jupiter|Saturn
+a Benelux country|Belgium|Netherlands|Luxembourg
+one of North America's three largest countries|Canada|Mexico|United States
+a Brontë sister who wrote novels|Emily|Charlotte|Anne
+a state of matter in basic school science|Solid|Liquid|Gas
+a Powerpuff Girl|Blossom|Bubbles|Buttercup
+a rainbow color|Indigo|Violet|Orange
+a Jurassic Park (1993) main character|Alan Grant|Ellie Sattler|Ian Malcolm
+a Sesame Street character|Elmo|Big Bird|Cookie Monster
+a suit in a deck of cards|Hearts|Spades|Clubs
+an ABBA member|Agnetha|Björn|Benny
+a Marx Brother|Groucho|Harpo|Chico
+a Kardashian sister|Kim|Kourtney|Khloé
+an original Charlie's Angels star (1976)|Farrah Fawcett|Kate Jackson|Jaclyn Smith
+a Scandinavian country's currency|Swedish krona|Danish krone|Norwegian krone
+a Seinfeld main character|Jerry|Elaine|Kramer
+one of Santa's reindeer|Dasher|Comet|Vixen
+a book of the Lord of the Rings|The Fellowship of the Ring|The Two Towers|The Return of the King
+a layer of the Earth|Crust|Mantle|Core
+a Grand Tour in cycling|Tour de France|Giro d'Italia|Vuelta a España`
+].map(t=>t.split("\n"));
+const $=id=>document.getElementById(id),mix=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+const cover=$("cover"),ans=$("answer");
+let per=6,deck,spare,i,y0=null,dy=0;
+function start(){const s=bank.map(mix);deck=s.flatMap((t,n)=>t.slice(0,per).map(c=>[n,c]));spare=s.map(t=>t.slice(per));i=0;show()}
+function show(){const[n,c]=deck[i],[q,...a]=c.split("|");
+$("q").textContent="Name "+q;ans.textContent=a[Math.random()*a.length|0];
+ans.style.visibility="hidden";cover.style.transform="";cover.disabled=false;
+$("info").textContent=`Round ${i+1} of ${deck.length} • ${names[n]}`;$("fill").style.width=(i+1)/deck.length*100+"%";
+$("next").textContent=i==deck.length-1?"Play Again":"Next Question";$("swap").disabled=!spare[n].length;timer()}
+let tick;
+function stop(){clearInterval(tick);$("clock").textContent=""}
+function timer(){stop();const sec=+$("time").value;if(sec<10)return;const end=Date.now()+sec*1000;
+const step=()=>{const left=Math.ceil((end-Date.now())/1000);if(left<=0){y0=null;reveal()}else $("clock").textContent=left+" s"};step();tick=setInterval(step,200)}
+function reveal(){stop();ans.style.visibility="visible";cover.style.transform="translateY(-115px)";cover.disabled=true}
+cover.onpointerdown=e=>{y0=e.clientY;dy=0;cover.setPointerCapture(e.pointerId)};
+cover.onpointermove=e=>{if(y0===null)return;dy=Math.min(0,e.clientY-y0);ans.style.visibility="visible";cover.style.transform=`translateY(${dy}px)`};
+cover.onpointerup=cover.onpointercancel=()=>{if(y0===null)return;y0=null;if(dy<-40)reveal();else{cover.style.transform="";ans.style.visibility="hidden"}};
+cover.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();reveal()}};
+$("swap").onclick=()=>{const n=deck[i][0];if(spare[n].length){deck[i]=[n,spare[n].shift()];show()}};
+$("next").onclick=()=>{++i<deck.length?show():start()};
+$("time").oninput=e=>$("tv").textContent=e.target.value<10?"Off":e.target.value+" s";
+$("restart").onclick=()=>{stop();$("game").hidden=true;$("menu").hidden=false};
+document.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{per=b.dataset.n/5;$("menu").hidden=true;$("game").hidden=false;start()});
+</script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script></body></html>
