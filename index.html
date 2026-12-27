@@ -21,8 +21,17 @@ h1{font-size:30px;line-height:1.22;text-wrap:balance}
 #next{background:#000;color:#fff;border-radius:16px;padding:17px;font-size:16px;font-weight:700}
 #menu{justify-content:center;gap:12px}#menu p{color:#666;margin-bottom:16px}#menu button{border:1px solid #bbb;border-radius:16px;padding:16px;font-weight:700;font-size:16px}[hidden]{display:none!important}
 #time{accent-color:#000;height:44px}#clock{font-size:22px;font-weight:700;min-height:28px;font-variant-numeric:tabular-nums}
+#menu,#edit{justify-content:flex-start;overflow-y:auto;text-align:center}#menu>*,#edit>*{flex:none}#edit{display:flex;gap:12px}
+#cats{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}#cats label{border:1px solid #bbb;border-radius:99px;padding:10px 14px}input,textarea{font:inherit;font-size:16px;accent-color:#000}#edit input,textarea{border:1px solid #bbb;border-radius:12px;padding:12px;width:100%}
+#edit button,#mine{border:1px solid #bbb;border-radius:12px;padding:12px}#edit #save{background:#000;color:#fff}.row{display:flex;gap:8px;align-items:center;text-align:left;padding:8px 0;border-bottom:1px solid #eee}.row span{flex:1;overflow-wrap:anywhere}
 </style><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#ffffff">
-</head><body><main id="menu"><h1>Secret Answer</h1><label for="time">Timer: <b id="tv">Off</b></label><input id="time" type="range" min="9" max="30" value="9"><p>How many questions per round?</p><button data-n="10">10 questions</button><button data-n="20">20 questions</button><button data-n="30">30 questions</button><button data-n="50">50 questions</button></main><main id="game" hidden>
+</head><body><main id="menu"><h1>Secret Answer</h1><label for="time">Timer: <b id="tv">Off</b></label><div id="cats"></div><button id="mine">My Questions</button><input id="time" type="range" min="9" max="30" value="9"><p>How many questions per round?</p><button data-n="10">10 questions</button><button data-n="20">20 questions</button><button data-n="30">30 questions</button><button data-n="50">50 questions</button></main><main id="edit" hidden><h1>My Questions</h1>
+<input id="ec" list="cl" placeholder="Category"><datalist id="cl"></datalist>
+<input id="eq" placeholder="Question, e.g. Name a Witcher character">
+<textarea id="ea" rows="3" placeholder="Answers, separated by commas"></textarea>
+<button id="save">Save question</button><div id="list"></div>
+<button id="exp">Export backup</button><button id="imp">Import backup</button><input type="file" id="file" accept=".json,application/json" hidden>
+<button id="back">Back</button></main><main id="game" hidden>
 <div class="bar"><div id="fill"></div></div>
 <header><span id="info"></span><button class="icon" id="restart" aria-label="Restart game">↺</button></header>
 <div class="mid"><div id="clock" role="timer"></div><h1 id="q"></h1>
@@ -244,27 +253,64 @@ a book of the Lord of the Rings|The Fellowship of the Ring|The Two Towers|The Re
 a layer of the Earth|Crust|Mantle|Core
 a Grand Tour in cycling|Tour de France|Giro d'Italia|Vuelta a España`
 ].map(t=>t.split("\n"));
+const tags=['AGFTSEAATTFGETTTAFTHTATGTHSTATATAHHATTFTTTSTAFTTETTTATT', 'GFEGHAGGAFFTSSEEEASGGGAFGAEEGAFFASGGEHFETAGFEGTATA', 'GHEHEGHEGHHGAEHEEGGEHFSEEEHFGHEHHGEEGEHSEHGEF', 'HHSHHGEEEEEGGSSEHETEEGEEHEEHHESS', 'HHHHEGSGHGGHHETEESEEEEGETEHS'],CATS={A:"Animals & Nature",G:"Geography",F:"Food & Drink",E:"Entertainment",H:"History & Science",S:"Sports & Games",T:"Everyday Things"};
 const $=id=>document.getElementById(id),mix=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+const builtin=bank.flatMap((t,n)=>t.map((l,i)=>{const[q,...a]=l.split("|");return{tier:n,cat:CATS[tags[n][i]],q:"Name "+q,a}}));
+const valid=x=>x&&typeof x.cat=="string"&&typeof x.q=="string"&&Array.isArray(x.a)&&x.a.length&&x.a.every(v=>typeof v=="string");
+let custom=[];try{custom=JSON.parse(localStorage.getItem("sa-custom")||"[]").filter(valid)}catch{}
+let off=new Set();try{off=new Set(JSON.parse(localStorage.getItem("sa-off")||"[]"))}catch{}
+function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{alert("Could not save on this phone.")}}
+const allCats=()=>[...new Set([...Object.values(CATS),...custom.map(x=>x.cat)])];
+function el(tag,text){const e=document.createElement(tag);e.textContent=text;return e}
+function drawCats(){$("cats").replaceChildren(...allCats().map(c=>{const l=el("label",""),b=document.createElement("input");b.type="checkbox";b.checked=!off.has(c);
+b.onchange=()=>{b.checked?off.delete(c):off.add(c);store("sa-off",[...off])};l.append(b," "+c);return l}));
+$("cl").replaceChildren(...allCats().map(c=>{const o=el("option","");o.value=c;return o}))}
+let editing=-1;
+function clearForm(){editing=-1;$("eq").value=$("ea").value="";$("save").textContent="Save question"}
+function drawList(){$("list").replaceChildren(...custom.map((x,i)=>{const r=el("div",""),ed=el("button","Edit"),del=el("button","Delete");r.className="row";
+ed.onclick=()=>{editing=i;$("ec").value=x.cat;$("eq").value=x.q;$("ea").value=x.a.join(", ");$("save").textContent="Update question";$("edit").scrollTop=0};
+del.onclick=()=>{if(del.textContent=="Delete"){del.textContent="Sure?";return}custom.splice(i,1);clearForm();saveAll()};
+r.append(el("span",x.cat+": "+x.q),ed,del);return r}))}
+function saveAll(){store("sa-custom",custom);drawList();drawCats()}
+function view(id){for(const m of["menu","edit","game"])$(m).hidden=m!=id}
+$("mine").onclick=()=>{view("edit");drawList()};
+$("back").onclick=()=>{clearForm();view("menu")};
+$("save").onclick=()=>{const cat=$("ec").value.trim(),q=$("eq").value.trim(),a=$("ea").value.split(",").map(v=>v.trim()).filter(Boolean);
+if(!cat||!q||!a.length){$("save").textContent="Fill in all three fields";return}
+const item={cat,q,a};editing<0?custom.push(item):custom[editing]=item;clearForm();saveAll()};
+$("exp").onclick=()=>{const l=document.createElement("a");l.href=URL.createObjectURL(new Blob([JSON.stringify(custom)],{type:"application/json"}));l.download="secret-answer-backup.json";l.click()};
+$("imp").onclick=()=>$("file").click();
+$("file").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text()).filter(valid);
+const have=new Set(custom.map(x=>x.cat+"|"+x.q));const add=d.filter(x=>!have.has(x.cat+"|"+x.q));custom.push(...add);saveAll();$("imp").textContent="Imported "+add.length}catch{$("imp").textContent="Could not read that file"}e.target.value=""};
 const cover=$("cover"),ans=$("answer");
-let per=6,deck,spare,i,y0=null,dy=0;
-function start(){const s=bank.map(mix);deck=s.flatMap((t,n)=>t.slice(0,per).map(c=>[n,c]));spare=s.map(t=>t.slice(per));i=0;show()}
-function show(){const[n,c]=deck[i],[q,...a]=c.split("|");
-$("q").textContent="Name "+q;ans.textContent=a[Math.random()*a.length|0];
-ans.style.visibility="hidden";cover.style.transform="";cover.disabled=false;
-$("info").textContent=`Round ${i+1} of ${deck.length} • ${names[n]}`;$("fill").style.width=(i+1)/deck.length*100+"%";
-$("next").textContent=i==deck.length-1?"Play Again":"Next Question";$("swap").disabled=!spare[n].length;timer()}
-let tick;
+let size=30,deck,spare,i,y0=null,dy=0,tick;
+function start(){const on=x=>!off.has(x.cat);
+const own=mix(custom.filter(on)),base=mix(builtin.filter(on));
+if(!own.length&&!base.length)return false;
+const mineN=Math.min(own.length,base.length?Math.max(Math.ceil(size/2),size-base.length):size);
+const tiers=[0,1,2,3,4].map(n=>base.filter(x=>x.tier==n));deck=[];
+const want=Math.min(size-mineN,base.length);
+while(deck.length<want)for(const t of tiers)if(t.length&&deck.length<want)deck.push(t.shift());
+deck.sort((x,y)=>x.tier-y.tier);
+for(const x of own.slice(0,mineN))deck.splice(Math.random()*(deck.length+1)|0,0,x);
+spare=[...tiers.flat(),...own.slice(mineN)];i=0;show();return true}
 function stop(){clearInterval(tick);$("clock").textContent=""}
 function timer(){stop();const sec=+$("time").value;if(sec<10)return;const end=Date.now()+sec*1000;
 const step=()=>{const left=Math.ceil((end-Date.now())/1000);if(left<=0){y0=null;reveal()}else $("clock").textContent=left+" s"};step();tick=setInterval(step,200)}
+const swapIndex=x=>spare.findIndex(y=>y.tier===x.tier);
+function show(){const x=deck[i];$("q").textContent=x.q;ans.textContent=x.a[Math.random()*x.a.length|0];
+ans.style.visibility="hidden";cover.style.transform="";cover.disabled=false;
+$("info").textContent=`Round ${i+1} of ${deck.length} • ${x.cat}`;$("fill").style.width=(i+1)/deck.length*100+"%";
+$("next").textContent=i==deck.length-1?"Play Again":"Next Question";$("swap").disabled=swapIndex(x)<0;timer()}
 function reveal(){stop();ans.style.visibility="visible";cover.style.transform="translateY(-115px)";cover.disabled=true}
 cover.onpointerdown=e=>{y0=e.clientY;dy=0;cover.setPointerCapture(e.pointerId)};
 cover.onpointermove=e=>{if(y0===null)return;dy=Math.min(0,e.clientY-y0);ans.style.visibility="visible";cover.style.transform=`translateY(${dy}px)`};
 cover.onpointerup=cover.onpointercancel=()=>{if(y0===null)return;y0=null;if(dy<-40)reveal();else{cover.style.transform="";ans.style.visibility="hidden"}};
 cover.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();reveal()}};
-$("swap").onclick=()=>{const n=deck[i][0];if(spare[n].length){deck[i]=[n,spare[n].shift()];show()}};
+$("swap").onclick=()=>{const k=swapIndex(deck[i]);if(k>=0){const[n]=spare.splice(k,1);spare.push(deck[i]);deck[i]=n;show()}};
 $("next").onclick=()=>{++i<deck.length?show():start()};
 $("time").oninput=e=>$("tv").textContent=e.target.value<10?"Off":e.target.value+" s";
-$("restart").onclick=()=>{stop();$("game").hidden=true;$("menu").hidden=false};
-document.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{per=b.dataset.n/5;$("menu").hidden=true;$("game").hidden=false;start()});
+$("restart").onclick=()=>{stop();view("menu")};
+document.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{size=+b.dataset.n;view("game");if(!start()){view("menu");alert("Choose at least one category.")}});
+drawCats();
 </script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script></body></html>
