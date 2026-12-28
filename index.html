@@ -24,14 +24,26 @@ h1{font-size:30px;line-height:1.22;text-wrap:balance}
 #menu,#edit{justify-content:flex-start;overflow-y:auto;text-align:center}#menu>*,#edit>*{flex:none}#edit{display:flex;gap:12px}
 #cats{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}#cats label{border:1px solid #bbb;border-radius:99px;padding:10px 14px}input,textarea{font:inherit;font-size:16px;accent-color:#000}#edit input,textarea{border:1px solid #bbb;border-radius:12px;padding:12px;width:100%}
 #edit button,#mine{border:1px solid #bbb;border-radius:12px;padding:12px}#edit #save{background:#000;color:#fff}.row{display:flex;gap:8px;align-items:center;text-align:left;padding:8px 0;border-bottom:1px solid #eee}.row span{flex:1;overflow-wrap:anywhere}
+#lmenu{display:flex;gap:12px;overflow-y:auto;text-align:center}#lmenu>*{flex:none}#letter{gap:12px}#letter .mid{gap:20px}
+main .go{background:#000;color:#fff;border-radius:16px;padding:16px;font-weight:700}main .alt{border:1px solid #bbb;border-radius:12px;padding:12px}
+select{font:inherit;font-size:16px;padding:8px;margin-left:8px}#big{font-size:120px;font-weight:700;line-height:1}#lclock{font-size:28px;font-weight:700;min-height:36px}
 </style><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#ffffff">
-</head><body><main id="menu"><h1>Secret Answer</h1><label for="time">Timer: <b id="tv">Off</b></label><div id="cats"></div><button id="mine">My Questions</button><input id="time" type="range" min="9" max="30" value="9"><p>How many questions per round?</p><button data-n="10">10 questions</button><button data-n="20">20 questions</button><button data-n="30">30 questions</button><button data-n="50">50 questions</button></main><main id="edit" hidden><h1>My Questions</h1>
+</head><body><main id="menu"><h1>Secret Answer</h1><div id="cats"></div><button id="mine">My Questions</button><label for="time">Timer: <b id="tv">Off</b></label><input id="time" type="range" min="9" max="30" value="9"><label for="count">Questions: <b id="cv">30</b></label><input id="count" type="range" min="1" max="100" value="30">
+<label>Secret answers <select id="na"><option>1</option><option>2</option><option>3</option></select></label>
+<button id="play" class="go">Start</button><button id="lopen" class="alt">Category &amp; Letter game</button></main><main id="edit" hidden><h1>My Questions</h1>
 <input id="ec" list="cl" placeholder="Category"><datalist id="cl"></datalist>
 <input id="eq" placeholder="Question, e.g. Name a Witcher character">
 <textarea id="ea" rows="3" placeholder="Answers, separated by commas"></textarea>
 <button id="save">Save question</button><div id="list"></div>
 <button id="exp">Export backup</button><button id="imp">Import backup</button><input type="file" id="file" accept=".json,application/json" hidden>
-<button id="back">Back</button></main><main id="game" hidden>
+<button id="back">Back</button></main><main id="lmenu" hidden><h1>Category &amp; Letter</h1>
+<label for="lc">Categories, one per line</label><textarea id="lc" rows="7"></textarea>
+<label for="lr">Rounds: <b id="rv">10</b></label><input id="lr" type="range" min="1" max="30" value="10">
+<label for="lt">Timer: <b id="ltv">60 s</b></label><input id="lt" type="range" min="0" max="180" step="10" value="60">
+<button id="lstart" class="go">Start</button><button id="lback" class="alt">Back</button></main>
+<main id="letter" hidden><span id="linfo"></span><div class="mid"><div id="lclock" role="timer"></div><h1 id="lcat"></h1><div id="big"></div>
+<button id="newl" class="alt">New letter</button><button id="newc" class="alt">New category</button></div>
+<button id="lnext" class="go">Next Round</button><button id="lquit" class="alt">Menu</button></main><main id="game" hidden>
 <div class="bar"><div id="fill"></div></div>
 <header><span id="info"></span><button class="icon" id="restart" aria-label="Restart game">↺</button></header>
 <div class="mid"><div id="clock" role="timer"></div><h1 id="q"></h1>
@@ -272,7 +284,7 @@ ed.onclick=()=>{editing=i;$("ec").value=x.cat;$("eq").value=x.q;$("ea").value=x.
 del.onclick=()=>{if(del.textContent=="Delete"){del.textContent="Sure?";return}custom.splice(i,1);clearForm();saveAll()};
 r.append(el("span",x.cat+": "+x.q),ed,del);return r}))}
 function saveAll(){store("sa-custom",custom);drawList();drawCats()}
-function view(id){for(const m of["menu","edit","game"])$(m).hidden=m!=id}
+function view(id){for(const m of["menu","edit","game","lmenu","letter"])$(m).hidden=m!=id}
 $("mine").onclick=()=>{view("edit");drawList()};
 $("back").onclick=()=>{clearForm();view("menu")};
 $("save").onclick=()=>{const cat=$("ec").value.trim(),q=$("eq").value.trim(),a=$("ea").value.split(",").map(v=>v.trim()).filter(Boolean);
@@ -298,7 +310,7 @@ function stop(){clearInterval(tick);$("clock").textContent=""}
 function timer(){stop();const sec=+$("time").value;if(sec<10)return;const end=Date.now()+sec*1000;
 const step=()=>{const left=Math.ceil((end-Date.now())/1000);if(left<=0){y0=null;reveal()}else $("clock").textContent=left+" s"};step();tick=setInterval(step,200)}
 const swapIndex=x=>spare.findIndex(y=>y.tier===x.tier);
-function show(){const x=deck[i];$("q").textContent=x.q;ans.textContent=x.a[Math.random()*x.a.length|0];
+function show(){const x=deck[i];$("q").textContent=x.q;ans.textContent=mix(x.a).slice(0,+$("na").value).join(" · ");
 ans.style.visibility="hidden";cover.style.transform="";cover.disabled=false;
 $("info").textContent=`Round ${i+1} of ${deck.length} • ${x.cat}`;$("fill").style.width=(i+1)/deck.length*100+"%";
 $("next").textContent=i==deck.length-1?"Play Again":"Next Question";$("swap").disabled=swapIndex(x)<0;timer()}
@@ -311,6 +323,26 @@ $("swap").onclick=()=>{const k=swapIndex(deck[i]);if(k>=0){const[n]=spare.splice
 $("next").onclick=()=>{++i<deck.length?show():start()};
 $("time").oninput=e=>$("tv").textContent=e.target.value<10?"Off":e.target.value+" s";
 $("restart").onclick=()=>{stop();view("menu")};
-document.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{size=+b.dataset.n;view("game");if(!start()){view("menu");alert("Choose at least one category.")}});
+$("count").oninput=e=>$("cv").textContent=e.target.value;
+$("play").onclick=()=>{size=+$("count").value;view("game");if(!start()){view("menu");alert("Choose at least one category.")}};
+const LETTERS="ABCDEFGHIJKLMNOPRSTUVW";
+let lcats=[],pool=[],round=0,cat="",letter="";
+try{$("lc").value=JSON.parse(localStorage.getItem("sa-letter"))||""}catch{}
+if(!$("lc").value)$("lc").value="Animals\nCountries\nCar brands\nFood\nCities\nJobs";
+function newCat(){if(!pool.length)pool=mix(lcats.length>1?lcats.filter(c=>c!==cat):lcats);cat=pool.pop();$("lcat").textContent=cat}
+function newLetter(){const l=LETTERS.replace(letter||"-","");letter=l[Math.random()*l.length|0];$("big").textContent=letter}
+function ltimer(){clearInterval(tick);const sec=+$("lt").value;$("lclock").textContent="";if(!sec)return;const end=Date.now()+sec*1000;
+const step=()=>{const left=Math.ceil((end-Date.now())/1000);if(left<=0){clearInterval(tick);$("lclock").textContent="Time’s up!"}else $("lclock").textContent=left+" s"};step();tick=setInterval(step,200)}
+function lround(){$("linfo").textContent=`Round ${round} of ${$("lr").value}`;$("lnext").textContent=round>=+$("lr").value?"Finish":"Next Round";newCat();newLetter();ltimer()}
+$("lopen").onclick=()=>view("lmenu");
+$("lback").onclick=()=>view("menu");
+$("lr").oninput=e=>$("rv").textContent=e.target.value;
+$("lt").oninput=e=>$("ltv").textContent=+e.target.value?e.target.value+" s":"Off";
+$("lstart").onclick=()=>{lcats=$("lc").value.split("\n").map(c=>c.trim()).filter(Boolean);if(!lcats.length){alert("Add at least one category.");return}
+store("sa-letter",$("lc").value);pool=[];round=1;view("letter");lround()};
+$("newl").onclick=()=>{newLetter();ltimer()};
+$("newc").onclick=()=>{newCat();ltimer()};
+$("lnext").onclick=()=>{if(round>=+$("lr").value){clearInterval(tick);view("menu")}else{round++;lround()}};
+$("lquit").onclick=()=>{clearInterval(tick);view("menu")};
 drawCats();
 </script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script></body></html>
