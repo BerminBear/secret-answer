@@ -265,9 +265,61 @@ a book of the Lord of the Rings|The Fellowship of the Ring|The Two Towers|The Re
 a layer of the Earth|Crust|Mantle|Core
 a Grand Tour in cycling|Tour de France|Giro d'Italia|Vuelta a España`
 ].map(t=>t.split("\n"));
-const tags=['AGFTSEAATTFGETTTAFTHTATGTHSTATATAHHATTFTTTSTAFTTETTTATT', 'GFEGHAGGAFFTSSEEEASGGGAFGAEEGAFFASGGEHFETAGFEGTATA', 'GHEHEGHEGHHGAEHEEGGEHFSEEEHFGHEHHGEEGEHSEHGEF', 'HHSHHGEEEEEGGSSEHETEEGEEHEEHHESS', 'HHHHEGSGHGGHHETEESEEEEGETEHS'],CATS={A:"Animals & Nature",G:"Geography",F:"Food & Drink",E:"Entertainment",H:"History & Science",S:"Sports & Games",T:"Everyday Things"};
+const tags=['AGFTSEAATTFGETTTAFTHTATGTHSTATATAHHATTFTTTSTAFTTETTTATT', 'GFEGHAGGAFFTSSEEEASGGGAFGAEEGAFFASGGEHFETAGFEGTATA', 'GHEHEGHEGHHGAEHEEGGEHFSEEEHFGHEHHGEEGEHSEHGEF', 'HHSHHGEEEEEGGSSEHETEEGEEHEEHHESS', 'HHHHEGSGHGGHHETEESEEEEGETEHS'],CATS={A:"Animals & Nature",G:"Geography",F:"Food & Drink",E:"Entertainment",H:"History & Science",S:"Sports & Games",T:"Everyday Things",W:"Words & Letters",B:"Books & Authors",P:"Politics",M:"Music",K:"Tech & Gadgets"};
 const $=id=>document.getElementById(id),mix=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
 const builtin=bank.flatMap((t,n)=>t.map((l,i)=>{const[q,...a]=l.split("|");return{tier:n,cat:CATS[tags[n][i]],q:"Name "+q,a}}));
+builtin.push(...`W0 an animal on B|Bear|Beaver|Bison
+W0 a food on P|Pizza|Pancake|Paella
+W0 a city on S|Stockholm|Sydney|Seoul
+W0 a country on S|Spain|Sweden|Senegal
+W0 a word with double letters|Balloon|Coffee|Rabbit
+W1 a word that starts and ends with D|Dad|Dread|Diamond
+W1 a word that starts and ends with E|Eagle|Engine|Eye
+W1 a word that starts and ends with A|Area|Aroma|Alpaca
+W1 a word that starts and ends with S|Sports|Stars|Swiss
+W1 a word that starts and ends with T|Toast|Tent|Ticket
+W1 a word that starts and ends with R|River|Roar|Razor
+W1 a word that starts and ends with N|Noon|Nation|Napkin
+W1 a word that starts and ends with L|Level|Label|Lentil
+W0 a word that rhymes with cat|Hat|Bat|Mat
+W1 a word that ends in ion|Lion|Station|Onion
+W1 a five-letter word starting with B|Bread|Beach|Brick
+W0 a word made of two words|Sunflower|Toothbrush|Football
+W1 a word that reads the same backwards|Kayak|Level|Noon
+W1 a word with a silent letter|Knife|Lamb|Island
+W1 a word starting with Q|Queen|Quilt|Quartz
+W0 a word ending in X|Fox|Box|Mix
+W2 a word without A, E, I, O or U|Rhythm|Gym|Sky
+B0 a book|Matilda|Dracula|The Hobbit
+B0 an author|Astrid Lindgren|Stephen King|J.K. Rowling
+B1 a Swedish author|Selma Lagerlöf|August Strindberg|Fredrik Backman
+B1 a crime writer|Agatha Christie|Henning Mankell|Arthur Conan Doyle
+B1 a children's author|Roald Dahl|Tove Jansson|Dr. Seuss
+P0 a political word|Election|Tax|Parliament
+P1 a Swedish political party|Social Democrats|Moderates|Sweden Democrats
+P1 a world leader from history|Churchill|Mandela|Lincoln
+P1 a form of government|Democracy|Monarchy|Republic
+P2 a Swedish prime minister|Olof Palme|Tage Erlander|Carl Bildt
+P2 a UK prime minister|Winston Churchill|Margaret Thatcher|Tony Blair
+P1 an international organisation|United Nations|NATO|World Health Organization
+M0 a song released after 2000|Hey Ya!|Toxic|Rolling in the Deep
+M0 a singer|Beyoncé|Zara Larsson|Elvis Presley
+M0 a drum|Snare drum|Djembe|Bongo
+M1 a music genre|Jazz|Reggae|Techno
+M1 a Swedish artist|Robyn|Avicii|Håkan Hellström
+K0 something electric|Toaster|Hair dryer|Electric toothbrush
+K0 something with a built-in light|Fridge|Oven|Car
+K0 an app|Spotify|Swish|Google Maps
+K1 something that runs on batteries|Remote control|Flashlight|Smoke detector
+H1 a famous philosopher|Socrates|Kant|Simone de Beauvoir
+H1 a king|Gustav Vasa|Louis XIV|Henry VIII
+H1 a queen|Cleopatra|Victoria|Elizabeth II
+G1 a sea|Black Sea|Red Sea|North Sea
+G1 a city on B|Berlin|Bangkok|Boston`.split("\n").map(l=>{const[h,...a]=l.split("|");return{cat:CATS[h[0]],tier:+h[1],q:"Name "+h.slice(3),a}}));
+const MORE={"something that flies":["Paper airplane","Dove","Frisbee","Time","Dandelion seed"],"something with wheels":["Office chair","Suitcase","Roller skates"],"something cold":["A handshake","Winter night"],"something round":["The Moon","A clock"],"something that makes noise":["A creaky door","Your stomach"],"something soft":["A whisper","A kitten"],"something sharp":["A lemon","A sharp tongue"]};
+for(const x of builtin)x.a.push(...MORE[x.q.slice(5)]||[]);
+const HARD=/Benelux|Brontë|Dickens|Millennium|Marx Brother|Charlie|Mozart opera|Tudor|retrograde|tiny bone|one-letter|Jurassic Park|moon of Saturn|Nolan|Egyptian god|Grand Tour|Fellowship/;
+for(let k=builtin.length;k--;)if(HARD.test(builtin[k].q))builtin.splice(k,1);
 const valid=x=>x&&typeof x.cat=="string"&&typeof x.q=="string"&&Array.isArray(x.a)&&x.a.length&&x.a.every(v=>typeof v=="string");
 let custom=[];try{custom=JSON.parse(localStorage.getItem("sa-custom")||"[]").filter(valid)}catch{}
 let off=new Set();try{off=new Set(JSON.parse(localStorage.getItem("sa-off")||"[]"))}catch{}
@@ -295,6 +347,9 @@ $("imp").onclick=()=>$("file").click();
 $("file").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text()).filter(valid);
 const have=new Set(custom.map(x=>x.cat+"|"+x.q));const add=d.filter(x=>!have.has(x.cat+"|"+x.q));custom.push(...add);saveAll();$("imp").textContent="Imported "+add.length}catch{$("imp").textContent="Could not read that file"}e.target.value=""};
 const cover=$("cover"),ans=$("answer");
+let ac;
+function unlock(){try{ac=ac||new AudioContext();ac.resume()}catch{}}
+function ding(){if(!ac)return;for(const[f,v]of[[1320,.25],[2640,.08]]){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+1.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+1.2)}}
 let size=30,deck,spare,i,y0=null,dy=0,tick;
 function start(){const on=x=>!off.has(x.cat);
 const own=mix(custom.filter(on)),base=mix(builtin.filter(on));
@@ -308,7 +363,7 @@ for(const x of own.slice(0,mineN))deck.splice(Math.random()*(deck.length+1)|0,0,
 spare=[...tiers.flat(),...own.slice(mineN)];i=0;show();return true}
 function stop(){clearInterval(tick);$("clock").textContent=""}
 function timer(){stop();const sec=+$("time").value;if(sec<10)return;const end=Date.now()+sec*1000;
-const step=()=>{const left=Math.ceil((end-Date.now())/1000);if(left<=0){y0=null;reveal()}else $("clock").textContent=left+" s"};step();tick=setInterval(step,200)}
+const step=()=>{const left=Math.ceil((end-Date.now())/1000);if(left<=0){clearInterval(tick);$("clock").textContent="Time’s up!";ding()}else $("clock").textContent=left+" s"};step();tick=setInterval(step,200)}
 const swapIndex=x=>spare.findIndex(y=>y.tier===x.tier);
 function show(){const x=deck[i];$("q").textContent=x.q;ans.textContent=mix(x.a).slice(0,+$("na").value).join(" · ");
 ans.style.visibility="hidden";cover.style.transform="";cover.disabled=false;
@@ -324,21 +379,21 @@ $("next").onclick=()=>{++i<deck.length?show():start()};
 $("time").oninput=e=>$("tv").textContent=e.target.value<10?"Off":e.target.value+" s";
 $("restart").onclick=()=>{stop();view("menu")};
 $("count").oninput=e=>$("cv").textContent=e.target.value;
-$("play").onclick=()=>{size=+$("count").value;view("game");if(!start()){view("menu");alert("Choose at least one category.")}};
+$("play").onclick=()=>{unlock();size=+$("count").value;view("game");if(!start()){view("menu");alert("Choose at least one category.")}};
 const LETTERS="ABCDEFGHIJKLMNOPRSTUVW";
 let lcats=[],pool=[],round=0,cat="",letter="";
 try{$("lc").value=JSON.parse(localStorage.getItem("sa-letter"))||""}catch{}
 if(!$("lc").value)$("lc").value="Animals\nCountries\nCar brands\nFood\nCities\nJobs";
-function newCat(){if(!pool.length)pool=mix(lcats.length>1?lcats.filter(c=>c!==cat):lcats);cat=pool.pop();$("lcat").textContent=cat}
+function newCat(){cat=lcats[Math.random()*lcats.length|0];$("lcat").textContent=cat}
 function newLetter(){const l=LETTERS.replace(letter||"-","");letter=l[Math.random()*l.length|0];$("big").textContent=letter}
 function ltimer(){clearInterval(tick);const sec=+$("lt").value;$("lclock").textContent="";if(!sec)return;const end=Date.now()+sec*1000;
-const step=()=>{const left=Math.ceil((end-Date.now())/1000);if(left<=0){clearInterval(tick);$("lclock").textContent="Time’s up!"}else $("lclock").textContent=left+" s"};step();tick=setInterval(step,200)}
+const step=()=>{const left=Math.ceil((end-Date.now())/1000);if(left<=0){clearInterval(tick);$("lclock").textContent="Time’s up!";ding()}else $("lclock").textContent=left+" s"};step();tick=setInterval(step,200)}
 function lround(){$("linfo").textContent=`Round ${round} of ${$("lr").value}`;$("lnext").textContent=round>=+$("lr").value?"Finish":"Next Round";newCat();newLetter();ltimer()}
 $("lopen").onclick=()=>view("lmenu");
 $("lback").onclick=()=>view("menu");
 $("lr").oninput=e=>$("rv").textContent=e.target.value;
 $("lt").oninput=e=>$("ltv").textContent=+e.target.value?e.target.value+" s":"Off";
-$("lstart").onclick=()=>{lcats=$("lc").value.split("\n").map(c=>c.trim()).filter(Boolean);if(!lcats.length){alert("Add at least one category.");return}
+$("lstart").onclick=()=>{unlock();lcats=$("lc").value.split("\n").map(c=>c.trim()).filter(Boolean);if(!lcats.length){alert("Add at least one category.");return}
 store("sa-letter",$("lc").value);pool=[];round=1;view("letter");lround()};
 $("newl").onclick=()=>{newLetter();ltimer()};
 $("newc").onclick=()=>{newCat();ltimer()};
